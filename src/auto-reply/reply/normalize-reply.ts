@@ -8,6 +8,7 @@ import {
   isSilentReplyText,
   SILENT_REPLY_TOKEN,
   stripSilentToken,
+  stripLeadingSilentToken,
 } from "../tokens.js";
 import type { ReplyPayload } from "../types.js";
 import {
@@ -64,6 +65,7 @@ export function normalizeReplyPayload(
   // silent just like the exact-match path above.  (#30916, #30955)
   if (text && text.includes(silentToken) && !isSilentReplyText(text, silentToken)) {
     text = stripSilentToken(text, silentToken);
+    text = stripLeadingSilentToken(text, silentToken);
     if (!hasContent(text)) {
       opts.onSkip?.("silent");
       return null;

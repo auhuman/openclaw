@@ -54,6 +54,8 @@ import {
   isSilentReplyPrefixText,
   isSilentReplyText,
   SILENT_REPLY_TOKEN,
+  stripLeadingSilentToken,
+  startsWithSilentToken,
 } from "../tokens.js";
 import type { GetReplyOptions, ReplyPayload } from "../types.js";
 import { resolveRunAuthProfile } from "./agent-runner-auth-profile.js";
@@ -662,6 +664,12 @@ export async function runAgentTurnWithFallback(params: {
         }
         if (isSilentReplyText(text, SILENT_REPLY_TOKEN)) {
           return { skip: true };
+        }
+        if (text && startsWithSilentToken(text, SILENT_REPLY_TOKEN)) {
+          text = stripLeadingSilentToken(text, SILENT_REPLY_TOKEN);
+          if (!text) {
+            return { skip: true };
+          }
         }
         if (
           isSilentReplyPrefixText(text, SILENT_REPLY_TOKEN) ||

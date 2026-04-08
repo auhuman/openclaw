@@ -28,6 +28,19 @@ function getSilentTrailingRegex(token: string): RegExp {
   return regex;
 }
 
+const silentLeadingRegexByToken = new Map<string, RegExp>();
+
+function getSilentLeadingRegex(token: string): RegExp {
+  const cached = silentLeadingRegexByToken.get(token);
+  if (cached) {
+    return cached;
+  }
+  const escaped = escapeRegExp(token);
+  const regex = new RegExp(`^\\s*${escaped}\\s*`, "i");
+  silentLeadingRegexByToken.set(token, regex);
+  return regex;
+}
+
 export function isSilentReplyText(
   text: string | undefined,
   token: string = SILENT_REPLY_TOKEN,
@@ -84,6 +97,16 @@ export function isSilentReplyPayloadText(
  */
 export function stripSilentToken(text: string, token: string = SILENT_REPLY_TOKEN): string {
   return text.replace(getSilentTrailingRegex(token), "").trim();
+}
+
+export function startsWithSilentToken(text: string, token: string = SILENT_REPLY_TOKEN): boolean {
+  if (!text) return false;
+  return getSilentLeadingRegex(token).test(text);
+}
+
+export function stripLeadingSilentToken(text: string, token: string = SILENT_REPLY_TOKEN): string {
+  if (!text) return text;
+  return text.replace(getSilentLeadingRegex(token), "").trimStart();
 }
 
 export function isSilentReplyPrefixText(
