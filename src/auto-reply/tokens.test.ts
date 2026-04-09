@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { isSilentReplyPrefixText, isSilentReplyText, stripSilentToken } from "./tokens.js";
+import {
+  isSilentReplyPrefixText,
+  isSilentReplyText,
+  startsWithSilentToken,
+  stripLeadingSilentToken,
+  stripSilentToken,
+} from "./tokens.js";
 
 describe("isSilentReplyText", () => {
   it("returns true for exact token", () => {
@@ -105,5 +111,82 @@ describe("isSilentReplyPrefixText", () => {
     expect(isSilentReplyPrefixText("NO_X")).toBe(false);
     expect(isSilentReplyPrefixText("NO_REPLY more")).toBe(false);
     expect(isSilentReplyPrefixText("NO-")).toBe(false);
+  });
+});
+
+describe("startsWithSilentToken", () => {
+  it("detects token glued to text", () => {
+    expect(startsWithSilentToken("NO_REPLYThe user is saying")).toBe(true);
+  });
+
+  it("detects token with space before text", () => {
+    expect(startsWithSilentToken("NO_REPLY The user is saying")).toBe(true);
+  });
+
+  it("detects bare token", () => {
+    expect(startsWithSilentToken("NO_REPLY")).toBe(true);
+  });
+
+  it("detects token with leading whitespace", () => {
+    expect(startsWithSilentToken("  NO_REPLY something")).toBe(true);
+  });
+
+  it("returns false for empty string", () => {
+    expect(startsWithSilentToken("")).toBe(false);
+  });
+
+  it("returns false for text that does not start with token", () => {
+    expect(startsWithSilentToken("Hello NO_REPLY")).toBe(false);
+    expect(startsWithSilentToken("The user said NO_REPLY")).toBe(false);
+  });
+
+  it("is case-insensitive", () => {
+    expect(startsWithSilentToken("no_replysome text")).toBe(true);
+    expect(startsWithSilentToken("No_RePlYmore text")).toBe(true);
+  });
+
+  it("works with custom token", () => {
+    expect(startsWithSilentToken("HEARTBEAT_OKdone", "HEARTBEAT_OK")).toBe(true);
+    expect(startsWithSilentToken("done HEARTBEAT_OK", "HEARTBEAT_OK")).toBe(false);
+  });
+});
+
+describe("stripLeadingSilentToken", () => {
+  it("strips token glued to text", () => {
+    expect(stripLeadingSilentToken("NO_REPLYThe user is saying")).toBe("The user is saying");
+  });
+
+  it("strips token with space before text", () => {
+    expect(stripLeadingSilentToken("NO_REPLY The user is saying")).toBe("The user is saying");
+  });
+
+  it("returns empty string for bare token", () => {
+    expect(stripLeadingSilentToken("NO_REPLY")).toBe("");
+  });
+
+  it("returns empty for token with whitespace only", () => {
+    expect(stripLeadingSilentToken("  NO_REPLY  ")).toBe("");
+  });
+
+  it("does not strip token in the middle of text", () => {
+    expect(stripLeadingSilentToken("Hello NO_REPLY world")).toBe("Hello NO_REPLY world");
+  });
+
+  it("returns input unchanged when no leading token", () => {
+    expect(stripLeadingSilentToken("Just a normal message")).toBe("Just a normal message");
+  });
+
+  it("returns empty string for empty input", () => {
+    expect(stripLeadingSilentToken("")).toBe("");
+  });
+
+  it("is case-insensitive", () => {
+    expect(stripLeadingSilentToken("no_replySome text")).toBe("Some text");
+  });
+
+  it("works with custom token", () => {
+    expect(stripLeadingSilentToken("HEARTBEAT_OKdone checking", "HEARTBEAT_OK")).toBe(
+      "done checking",
+    );
   });
 });
